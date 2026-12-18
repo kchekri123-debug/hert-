@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>قلب الكلمات</title>
+<meta name="claude:search" content="Animated 3D heart made of 'I love you' written in many languages. It rotates slowly with sparkling stars and a heartbeat pulse; drag to spin it. Similar to a word-cloud heart or a typographic love animation.">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#000}
+html,body{margin:0;height:100%;background:var(--bg);overflow:hidden}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+const words=["أحبك","I love you","Je t’aime","Ich liebe dich","Te amo","Ti amo","我爱你","愛してる","사랑해요","Я тебя люблю","Σ’ αγαπώ","Seni seviyorum","Jag älskar dig","Ik hou van jou","Szeretlek","Kocham cię","Te iubesc","Rakastan sinua","Eg elska þig","Mi amas vin","Anh yêu em","Nakupenda","अहं त्वां प्रेम करोमि","मैं तुमसे प्यार करता हूँ","אני אוהב אותך","Is breá liom thú","Ya tebe kokhayu","Волим те"];
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+let W,H,dpr;
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
+addEventListener('resize',resize);resize();
+const pts=[];
+const deck=words.slice().sort(()=>Math.random()-0.5);let di=0;
+for(let n=0;n<9000&&pts.length<170;n++){
+  const t=Math.random()*Math.PI*2;
+  const k=0.12+0.88*Math.sqrt(Math.random());
+  const x=16*Math.pow(Math.sin(t),3)*k;
+  const y=-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))*k+1;
+  const z=(Math.random()*2-1)*8*(1.1-k*0.6);
+  let ok=true;
+  for(const q of pts){const dx=(x-q.x)/6.5,dy=(y-q.y)/2.1,dz=(z-q.z)/4.5;if(dx*dx+dy*dy+dz*dz<1){ok=false;break}}
+  if(!ok)continue;
+  pts.push({x,y,z,w:deck[di++%deck.length],b:12+Math.random()*3,tw:Math.random()*6.28,h:325+Math.random()*25});
+}
+const arr=pts.map(p=>({p,xr:0,zr:0}));
+const stars=[];
+for(let i=0;i<28;i++)stars.push({x:Math.random(),y:Math.random(),r:3+Math.random()*8,tw:Math.random()*6.28,sp:1+Math.random()*2});
+let drag=false,lastX=0,off=0,vel=0;
+cv.addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX});
+addEventListener('pointerup',()=>drag=false);
+addEventListener('pointermove',e=>{if(drag){const d=e.clientX-lastX;lastX=e.clientX;off+=d*0.01;vel=d*0.01}});
+function star(x,y,r,a){
+  ctx.globalAlpha=a;ctx.strokeStyle='#fff';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(x-r,y);ctx.lineTo(x+r,y);ctx.moveTo(x,y-r);ctx.lineTo(x,y+r);ctx.stroke();
+  ctx.fillStyle='#ffd9ee';ctx.beginPath();ctx.arc(x,y,r*0.25,0,6.283);ctx.fill();
+}
+const t0=performance.now();
+function frame(now){
+  const sec=(now-t0)/1000;
+  ctx.globalAlpha=1;ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
+  for(const s of stars)star(s.x*W,s.y*H,s.r,0.3+0.7*Math.abs(Math.sin(sec*s.sp+s.tw)));
+  if(!drag)off+=vel,vel*=0.95;
+  const yaw=sec*0.35+off,c=Math.cos(yaw),s=Math.sin(yaw);
+  const beat=1+0.035*Math.pow(Math.max(0,Math.sin(sec*3.2)),6)*3;
+  const sc=Math.min(W,H*0.7)/36*beat,cx=W/2,cy=H*0.46,d=70;
+  for(const o of arr){const p=o.p;o.xr=p.x*c+p.z*s;o.zr=-p.x*s+p.z*c}
+  arr.sort((a,b)=>a.zr-b.zr);
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  for(const o of arr){
+    const p=o.p,pr=d/(d-o.zr),front=Math.min(1,Math.max(0,(o.zr+12)/24));
+    const light=0.6+0.4*Math.sin(sec*3+p.tw);
+    const size=Math.round(p.b*pr*sc/10);
+    const px=cx+o.xr*sc*pr,py=cy+p.y*sc*pr;
+    ctx.font=size+'px system-ui,sans-serif';
+    if(front>0.45){ctx.globalAlpha=0.7;ctx.lineWidth=3;ctx.strokeStyle='#000';ctx.strokeText(p.w,px,py)}
+    ctx.globalAlpha=0.18+0.82*front*front;
+    ctx.fillStyle=`hsl(${p.h},${60+30*light}%,${50+front*25+light*8}%)`;
+    ctx.fillText(p.w,px,py);
+  }
+  ctx.globalAlpha=1;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
