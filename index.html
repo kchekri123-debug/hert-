@@ -4,73 +4,103 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>قلب الكلمات</title>
-<meta name="claude:search" content="Animated 3D heart made of 'I love you' written in many languages. It rotates slowly with sparkling stars and a heartbeat pulse; drag to spin it. Similar to a word-cloud heart or a typographic love animation.">
+<meta name="claude:search" content="Glowing animated 3D heart made of 'I love you' in many languages. Words fly in, the heart beats and rotates with dust, sparkles and a pink glow; drag to spin, tap for a burst of sparkles.">
 <style>
-:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#000}
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#05000a}
 html,body{margin:0;height:100%;background:var(--bg);overflow:hidden}
 canvas{display:block;width:100%;height:100%;touch-action:none}
+#m{position:fixed;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;gap:10px;z-index:5}
+#m button{width:48px;height:48px;border-radius:50%;border:1px solid rgba(255,150,200,.5);background:rgba(40,0,25,.6);color:#fff;font-size:22px;backdrop-filter:blur(6px)}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="m"><button id="pb" aria-label="موسيقى">🎵</button><button id="fb" aria-label="اختر أغنية">📂</button><input id="fi" type="file" accept="audio/*" hidden></div>
+<audio id="au" loop preload="metadata"></audio>
 <script>
-const words=["أحبك","I love you","Je t’aime","Ich liebe dich","Te amo","Ti amo","我爱你","愛してる","사랑해요","Я тебя люблю","Σ’ αγαπώ","Seni seviyorum","Jag älskar dig","Ik hou van jou","Szeretlek","Kocham cię","Te iubesc","Rakastan sinua","Eg elska þig","Mi amas vin","Anh yêu em","Nakupenda","अहं त्वां प्रेम करोमि","मैं तुमसे प्यार करता हूँ","אני אוהב אותך","Is breá liom thú","Ya tebe kokhayu","Волим те"];
-const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const words=["أحبك","I love you","Je t’aime","Ich liebe dich","Te amo","Ti amo","我爱你","愛してる","사랑해요","Я тебя люблю","Σ’ αγαπώ","Seni seviyorum","Jag älskar dig","Ik hou van jou","Szeretlek","Kocham cię","Te iubesc","Rakastan sinua","Eg elska þig","Mi amas vin","Anh yêu em","Nakupenda","मैं तुमसे प्यार करता हूँ","אני אוהב אותך","Is breá liom thú","Волим те","Volim te","Aishiteru"];
+const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false}),R=Math.random;
 let W,H,dpr;
 function resize(){dpr=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
 addEventListener('resize',resize);resize();
-const pts=[];
-const deck=words.slice().sort(()=>Math.random()-0.5);let di=0;
-for(let n=0;n<9000&&pts.length<170;n++){
-  const t=Math.random()*Math.PI*2;
-  const k=0.12+0.88*Math.sqrt(Math.random());
-  const x=16*Math.pow(Math.sin(t),3)*k;
-  const y=-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))*k+1;
-  const z=(Math.random()*2-1)*8*(1.1-k*0.6);
-  let ok=true;
-  for(const q of pts){const dx=(x-q.x)/6.5,dy=(y-q.y)/2.1,dz=(z-q.z)/4.5;if(dx*dx+dy*dy+dz*dz<1){ok=false;break}}
+const hx=t=>16*Math.pow(Math.sin(t),3),hy=t=>-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))+1;
+function sprite(w,h){
+  const f=34,s=document.createElement('canvas'),g=s.getContext('2d'),fn='700 '+f+'px system-ui,sans-serif';
+  g.font=fn;const tw=Math.ceil(g.measureText(w).width)+30,th=f+30;s.width=tw;s.height=th;
+  g.font=fn;g.textAlign='center';g.textBaseline='middle';
+  g.lineWidth=5;g.strokeStyle='rgba(0,0,0,.7)';g.strokeText(w,tw/2,th/2);
+  g.shadowColor='hsl('+h+',100%,62%)';g.shadowBlur=14;g.fillStyle='hsl('+h+',95%,78%)';g.fillText(w,tw/2,th/2);
+  return s;
+}
+const pts=[],deck=words.slice().sort(()=>R()-.5);let di=0;
+for(let n=0;n<14000&&pts.length<200;n++){
+  const t=R()*6.2832,k=Math.sqrt(R()),x=hx(t)*k,y=hy(t)*k+(1-k),z=(R()*2-1)*8*(1.1-k*.6);
+  let ok=1;for(const q of pts){const dx=(x-q.x)/6,dy=(y-q.y)/1.9,dz=(z-q.z)/4;if(dx*dx+dy*dy+dz*dz<1){ok=0;break}}
   if(!ok)continue;
-  pts.push({x,y,z,w:deck[di++%deck.length],b:12+Math.random()*3,tw:Math.random()*6.28,h:325+Math.random()*25});
+  pts.push({x,y,z,s:sprite(deck[di++%deck.length],R()<.12?42:318+R()*40),m:.85+R()*.3,tw:R()*6.28,d:R()*1.3,a:[(R()-.5)*140,(R()-.5)*140,(R()-.5)*140]});
 }
-const arr=pts.map(p=>({p,xr:0,zr:0}));
-const stars=[];
-for(let i=0;i<28;i++)stars.push({x:Math.random(),y:Math.random(),r:3+Math.random()*8,tw:Math.random()*6.28,sp:1+Math.random()*2});
-let drag=false,lastX=0,off=0,vel=0;
-cv.addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX});
-addEventListener('pointerup',()=>drag=false);
-addEventListener('pointermove',e=>{if(drag){const d=e.clientX-lastX;lastX=e.clientX;off+=d*0.01;vel=d*0.01}});
-function star(x,y,r,a){
-  ctx.globalAlpha=a;ctx.strokeStyle='#fff';ctx.lineWidth=1.5;
-  ctx.beginPath();ctx.moveTo(x-r,y);ctx.lineTo(x+r,y);ctx.moveTo(x,y-r);ctx.lineTo(x,y+r);ctx.stroke();
-  ctx.fillStyle='#ffd9ee';ctx.beginPath();ctx.arc(x,y,r*0.25,0,6.283);ctx.fill();
-}
-const t0=performance.now();
+const arr=pts.map(p=>({p,xr:0,yr:0,zr:0}));
+const dust=[];
+for(let i=0;i<650;i++){const t=R()*6.2832,k=R()<.65?1+R()*.05:R();dust.push({x:hx(t)*k,y:hy(t)*k,z:(R()*2-1)*8*(1.1-k*.6),tw:R()*6.28,c:R()<.15?'255,215,120':'255,'+((90+R()*90)|0)+',190'})}
+const stars=[];for(let i=0;i<30;i++)stars.push({x:R(),y:R(),r:3+R()*8,tw:R()*6.28,sp:1+R()*2});
+const fx=[];
+function burst(x,y){for(let i=0;i<30;i++){const a=R()*6.2832,v=50+R()*190;fx.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1})}}
+let drag=0,lx=0,off=0,vel=0;
+cv.addEventListener('pointerdown',e=>{drag=1;lx=e.clientX;burst(e.offsetX,e.offsetY)});
+addEventListener('pointerup',()=>drag=0);
+addEventListener('pointermove',e=>{if(drag){const d=e.clientX-lx;lx=e.clientX;off+=d*.01;vel=d*.01}});
+let last=performance.now(),sec=0,yaw=0;
 function frame(now){
-  const sec=(now-t0)/1000;
-  ctx.globalAlpha=1;ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
-  for(const s of stars)star(s.x*W,s.y*H,s.r,0.3+0.7*Math.abs(Math.sin(sec*s.sp+s.tw)));
-  if(!drag)off+=vel,vel*=0.95;
-  const yaw=sec*0.35+off,c=Math.cos(yaw),s=Math.sin(yaw);
-  const beat=1+0.035*Math.pow(Math.max(0,Math.sin(sec*3.2)),6)*3;
-  const sc=Math.min(W,H*0.7)/36*beat,cx=W/2,cy=H*0.46,d=70;
-  for(const o of arr){const p=o.p;o.xr=p.x*c+p.z*s;o.zr=-p.x*s+p.z*c}
-  arr.sort((a,b)=>a.zr-b.zr);
-  ctx.textAlign='center';ctx.textBaseline='middle';
-  for(const o of arr){
-    const p=o.p,pr=d/(d-o.zr),front=Math.min(1,Math.max(0,(o.zr+12)/24));
-    const light=0.6+0.4*Math.sin(sec*3+p.tw);
-    const size=Math.round(p.b*pr*sc/10);
-    const px=cx+o.xr*sc*pr,py=cy+p.y*sc*pr;
-    ctx.font=size+'px system-ui,sans-serif';
-    if(front>0.45){ctx.globalAlpha=0.7;ctx.lineWidth=3;ctx.strokeStyle='#000';ctx.strokeText(p.w,px,py)}
-    ctx.globalAlpha=0.18+0.82*front*front;
-    ctx.fillStyle=`hsl(${p.h},${60+30*light}%,${50+front*25+light*8}%)`;
-    ctx.fillText(p.w,px,py);
+  const dt=Math.min(.05,(now-last)/1e3);last=now;sec+=dt;yaw+=dt*.45;
+  if(!drag){off+=vel;vel*=.94}
+  ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
+  ctx.fillStyle='#05000a';ctx.fillRect(0,0,W,H);
+  const beat=Math.pow(Math.max(0,Math.sin(sec*3.2)),8);
+  const cx=W/2,cy=H*.46,u=Math.min(W,H*.72)/36*(1+.04*beat),d=70;
+  const gr=ctx.createRadialGradient(cx,cy,0,cx,cy,u*24);
+  gr.addColorStop(0,'rgba(255,40,120,'+(.2+.18*beat)+')');gr.addColorStop(1,'rgba(255,40,120,0)');
+  ctx.fillStyle=gr;ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='#fff';ctx.lineWidth=1.4;
+  for(const q of stars){
+    const a=.3+.7*Math.abs(Math.sin(sec*q.sp+q.tw)),x=q.x*W,y=q.y*H,r=q.r;
+    ctx.globalAlpha=a;ctx.beginPath();ctx.moveTo(x-r,y);ctx.lineTo(x+r,y);ctx.moveTo(x,y-r);ctx.lineTo(x,y+r);ctx.stroke();
   }
-  ctx.globalAlpha=1;
+  const ang=yaw+off,c=Math.cos(ang),s=Math.sin(ang),pa=.2*Math.sin(sec*.5),cp=Math.cos(pa),sn=Math.sin(pa);
+  ctx.globalCompositeOperation='lighter';
+  for(const o of dust){
+    const xr=o.x*c+o.z*s,z0=-o.x*s+o.z*c,yr=o.y*cp-z0*sn,zr=o.y*sn+z0*cp,pr=d/(d-zr);
+    ctx.globalAlpha=(.15+.55*Math.abs(Math.sin(sec*2+o.tw)))*(.4+.6*Math.min(1,Math.max(0,(zr+12)/24)));
+    ctx.fillStyle='rgb('+o.c+')';const z=1.8*pr;ctx.fillRect(cx+xr*u*pr,cy+yr*u*pr,z,z);
+  }
+  ctx.globalCompositeOperation='source-over';
+  for(const o of arr){
+    const p=o.p,e=Math.min(1,Math.max(0,(sec-p.d)/1.8)),k=Math.pow(1-e,3);
+    const x=p.x+p.a[0]*k,y=p.y+p.a[1]*k,z=p.z+p.a[2]*k;
+    const xr=x*c+z*s,z0=-x*s+z*c;o.xr=xr;o.yr=y*cp-z0*sn;o.zr=y*sn+z0*cp;
+  }
+  arr.sort((a,b)=>a.zr-b.zr);
+  for(const o of arr){
+    const p=o.p,e=Math.min(1,Math.max(0,(sec-p.d)/1.8)),pr=d/(d-o.zr),f=Math.min(1,Math.max(0,(o.zr+12)/24));
+    const sc=u*1.25*p.m*pr/34,w=p.s.width*sc,h=p.s.height*sc;
+    ctx.globalAlpha=(.2+.8*f*f)*e*(.82+.18*Math.sin(sec*3+p.tw));
+    ctx.drawImage(p.s,cx+o.xr*u*pr-w/2,cy+o.yr*u*pr-h/2,w,h);
+  }
+  ctx.globalCompositeOperation='lighter';ctx.fillStyle='#ffc8e6';
+  for(let i=fx.length-1;i>=0;i--){
+    const q=fx[i];q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=.97;q.vy=q.vy*.97+60*dt;q.l-=dt*.9;
+    if(q.l<=0){fx.splice(i,1);continue}
+    ctx.globalAlpha=q.l;ctx.fillRect(q.x,q.y,3,3);
+  }
+  ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+const au=document.getElementById('au'),pb=document.getElementById('pb'),fb=document.getElementById('fb'),fi=document.getElementById('fi');
+let ok=false;au.src='music.mp3';
+au.onloadedmetadata=()=>ok=true;
+pb.onclick=()=>{if(!ok){fi.click();return}if(au.paused){au.play().catch(()=>{});pb.textContent='⏸'}else{au.pause();pb.textContent='🎵'}};
+fb.onclick=()=>fi.click();
+fi.onchange=()=>{const f=fi.files[0];if(!f)return;au.src=URL.createObjectURL(f);ok=true;au.play().catch(()=>{});pb.textContent='⏸'};
 </script>
 </body>
 </html>
